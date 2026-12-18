@@ -437,3 +437,17 @@ html .ui-button.ui-state-disabled:active {
 .twob-panel .twob-dial text {
     fill: #e0c0a0;
 }
+
+/* ko-fi footer on the player page */
+.kofi-footer {
+    border-top-color: #333;
+}
+.kofi-footer-text {
+    color: #999;
+}
+.kofi-footer-hide {
+    color: #888;
+}
+.kofi-footer-hide:hover {
+    color: #bbb;
+}
