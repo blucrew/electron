@@ -4,7 +4,7 @@ This guide covers deploying Electron to various cloud providers.
 
 ## Prerequisites
 
-- Node.js 18+ (20 recommended)
+- Node.js 22+ (required by better-sqlite3 ^13)
 - npm or yarn
 - Git (for version tracking)
 

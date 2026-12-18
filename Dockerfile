@@ -1,5 +1,6 @@
 # Build stage - compile native dependencies
-FROM node:20-alpine AS builder
+# Node 22 is the minimum since better-sqlite3 ^13 (upstream commit 8cb56f6).
+FROM node:22-alpine AS builder
 
 RUN apk add --no-cache python3 make g++
 
@@ -9,7 +10,7 @@ COPY package*.json ./
 RUN npm ci --only=production
 
 # Production stage
-FROM node:20-alpine
+FROM node:22-alpine
 
 WORKDIR /app
 

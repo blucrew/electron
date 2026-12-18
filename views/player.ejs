@@ -14,7 +14,7 @@
   <% if (features['emojiResponses']) { %>
   <link rel="stylesheet" href="/css/emoji-picker.css">
   <% } %>
-  <% if (features['coyote']) { %>
+  <% if (features['coyote'] || features['twobridge']) { %>
   <link rel="stylesheet" href="/css/coyote.css">
   <% } %>
   <link rel="stylesheet" href="" id='darkmode-stylesheet'>
@@ -48,16 +48,21 @@
 </head>
 
 <body>
-  <button onclick="toggleTheme()" id="theme-toggler">Toggle Theme</button>
-  <div style="position:absolute;top:0;right:0;display:flex;gap:5px;">
-    <% if (features['coyote']) { %>
-      <button onclick="enableCoyoteBT()" id="coyote-toggler" title="Enable Web Bluetooth connection to Coyote devices">Enable Coyote BT</button>
-    <% } %>
-    <% if (features['promode']) { %>
-      <button onclick="togglePromode()" id="promode-toggler" title="Pro Mode adds additional features useful for SS4 compatibility">Toggle Pro Mode</button>
-    <% } %>
-  </div>
-  <h1 class="electron-title"><a href="/">electron</a></h1>
+  <header class="app-bar">
+    <h1 class="electron-title"><a href="/">electron</a></h1>
+    <div class="app-tools">
+      <% if (features['coyote']) { %>
+        <button onclick="enableCoyoteBT()" id="coyote-toggler" class="coyote-toggler" title="Enable Web Bluetooth connection to Coyote devices">Enable Coyote BT</button>
+      <% } %>
+      <% if (features['twobridge']) { %>
+        <button onclick="enableTwoB()" id="twob-toggler" class="coyote-toggler" title="Connect to a 2B running the TwoBridge replacement firmware over USB. A 2B on its original firmware is not supported.">Enable TwoBridge (2B)</button>
+      <% } %>
+      <% if (features['promode']) { %>
+        <button onclick="togglePromode()" id="promode-toggler" title="Pro Mode adds additional features useful for SS4 compatibility">Toggle Pro Mode</button>
+      <% } %>
+      <button onclick="toggleTheme()" id="theme-toggler">Toggle Theme</button>
+    </div>
+  </header>
 
   <div id="april-fools-banner" style="background:#5a2d00;color:#ffcc88;text-align:center;padding:8px 16px;font-size:1.15em;border-bottom:1px solid #a0520080;">
     ⚡🎈 <strong>APRIL 1ST NOTICE:</strong> Due to rising electricity costs, all sessions today are powered by static from someone rubbing a balloon. We apologize for any reduction in intensity. 🎈⚡
@@ -74,6 +79,10 @@
   <div id="status-message">
     Welcome to electron! You are currently playing in «solo mode».
     <p class='lastBottle'></p>
+  </div>
+
+  <div style="display:none;" id="initialize-audio">
+    <a href="#">Click here to start audio output for this session</a>
   </div>
 
   <div id="ride-info" style="display:none;">
@@ -196,10 +205,9 @@
   <% if (features['coyote']) { %>
   <%- include('coyote-panel.ejs'); %>
   <% } %>
-
-  <div style="display:none;" id="initialize-audio">
-    <a href="#">Click here to start audio output for this session</a>
-  </div>
+  <% if (features['twobridge']) { %>
+  <%- include('twob-panel.ejs'); %>
+  <% } %>
 
   <div class='save-load-bar' style='display: none'>
     <div class='slb-left'>
@@ -381,6 +389,15 @@
   <% } %>
   <% if (features['emojiResponses']) { %>
   <script type="module" src="/js/emojiresponse.js"></script>
+  <% } %>
+  <% if (features['coyote'] || features['twobridge']) { %>
+  <script src="/js/oscillator-sample.js"></script>
+  <script src="/js/device-output.js"></script>
+  <script src="/js/device-panel.js"></script>
+  <% } %>
+  <% if (features['twobridge']) { %>
+  <script type="module" src="/js/twob-device.js"></script>
+  <script type="module" src="/js/twob-ui.js"></script>
   <% } %>
   <% if (features['coyote']) { %>
   <script src="/js/coyote-protocol.js"></script>

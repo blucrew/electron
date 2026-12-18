@@ -1,5 +1,8 @@
+const crypto = require('crypto');
+
 // generates the random token that only the driver of a session will
-// possess and will be used to authenticate their requests
+// possess and will be used to authenticate their requests.  From crypto, not
+// Math.random: Math.random's outputs can be predicted from earlier ones.
 
 const fs = require('fs');
 const util = require('util');
@@ -35,7 +38,7 @@ function generateToken() {
     let text = '';
     const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
     for (let i = 0; i < 16; i++) {
-        text += possible.charAt(Math.floor(Math.random() * possible.length));
+        text += possible.charAt(crypto.randomInt(possible.length));
     }
     return text;
 }
@@ -44,7 +47,7 @@ function generateAutomatedSessId() {
     let text = 'AUTO';
     const possible = '0123456789';
     for (let i = 0; i < 6; i++) {
-        text += possible.charAt(Math.floor(Math.random() * possible.length));
+        text += possible.charAt(crypto.randomInt(possible.length));
     }
     return text;
 }

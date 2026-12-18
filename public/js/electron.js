@@ -4,6 +4,8 @@ $(document).ready(function () {
 
     let currentPainToolChannel;
     let painInProgress;
+    // The pending shock timeouts of a pain sequence, per channel, so a stop can cancel them
+    const painTimeouts = { left: [], right: [] };
     const tAtt = { left: 0.1, right: 0.1 };
     const tOn = { left: 0.1, right: 0.1 };
     const tOff = { left: 0.0, right: 0.0 };
@@ -72,11 +74,13 @@ $(document).ready(function () {
         validateRange($channelCol.find('input[name="freq-ramp-rate"]'), -40, 40);
         validateRange($channelCol.find('input[name="toff"]'), 0, 60);
         validateRange($channelCol.find('input[name="ton"]'), 0, 60);
-        tOn[channelName] = parseFloat($channelCol.find('input[name=ton]').val());
+        // The ton/tatt/toff inputs only exist when promode is enabled on the server.
+        // Without them fall back to the neutral continuous-signal values.
+        tOn[channelName] = numberOr($channelCol.find('input[name=ton]').val(), 0.1);
         validateRange($channelCol.find('input[name="tatt"]'), 0, tOn[channelName]);
 
-        tAtt[channelName] = parseFloat($channelCol.find('input[name=tatt]').val());
-        tOff[channelName] = parseFloat($channelCol.find('input[name=toff]').val());
+        tAtt[channelName] = numberOr($channelCol.find('input[name=tatt]').val(), 0.1);
+        tOff[channelName] = numberOr($channelCol.find('input[name=toff]').val(), 0);
 
         const frequency = parseFloat($channelCol.find('input[name="frequency"]').val());
         const volume = 0.01 * parseFloat($channelCol.find('input[name="volume"]').val());
@@ -172,7 +176,7 @@ $(document).ready(function () {
             osc.amp(vol_current, tAtt[ch]);
         }
         clearTimeout(onOffTimeouts[ch]);
-        onOffTimeouts[ch] = setTimeout(function(){ onOffCycle_Off(ch) }, tOn[ch] * 1000);
+        onOffTimeouts[ch] = noOnOffCycle(ch) ? null : setTimeout(function(){ onOffCycle_Off(ch) }, tOn[ch] * 1000);
     }
 
     function onOffCycle_Off(ch) {
@@ -183,7 +187,19 @@ $(document).ready(function () {
             osc.amp(0, 0.005);  // 5ms fade-out for snappy response
         }
         clearTimeout(onOffTimeouts[ch]);
-        onOffTimeouts[ch] = setTimeout(function(){ onOffCycle_On(ch) }, tOff[ch] * 1000);
+        onOffTimeouts[ch] = noOnOffCycle(ch) ? null : setTimeout(function(){ onOffCycle_On(ch) }, tOff[ch] * 1000);
+    }
+
+    // With on and off times both 0 neither phase changes the volume, so the cycle is not
+    // run: scheduling it anyway bounced between the two on 0 ms timers for as long as the
+    // channel played, keeping the CPU busy for nothing
+    function noOnOffCycle(ch) {
+        return tOn[ch] === 0 && tOff[ch] === 0;
+    }
+
+    function numberOr(value, fallback) {
+        const n = parseFloat(value);
+        return isNaN(n) ? fallback : n;
     }
 
     function validateRange(field, min, max) {
@@ -355,13 +371,9 @@ $(document).ready(function () {
                 $channelCol.find('input[name="frequency"]').val(freq.toFixed(1));
                 $channelCol.find('input[name="frequency"]').change();
 
+                // Sets the base frequency only: an FM modulator stays connected to it
                 if (! isNaN(freq)) {
                     osc.freq(freq);
-                    const fmFrequency = parseFloat($channelCol.find('input[name=fm-frequency]').val());
-                    const fmDepth = parseFloat($channelCol.find('input[name=fm-depth]').val());
-                    const fmType = $channelCol.find('select[name=fm-type]').val();
-                    if (fmFrequency > 0 && fmDepth > 0 && fmType != 'none')
-                        osc.freq(freqModulator);
                 }
             }
 
@@ -380,7 +392,18 @@ $(document).ready(function () {
     };
 
 
+    // Cancels a pain sequence still running on this channel: its remaining shocks, and
+    // the restore at its end that would start the channel again
+    function cancelPain(channelName) {
+        if (painTimeouts[channelName].length === 0) return;
+
+        painTimeouts[channelName].forEach(clearTimeout);
+        painTimeouts[channelName] = [];
+        painInProgress = false;
+    }
+
     window.stopChannel = function (channelName) {
+        cancelPain(channelName);
         if (channelName == 'left') {
             leftOsc.stop();
             clearTimeout(onOffTimeouts['left']);
@@ -399,6 +422,12 @@ $(document).ready(function () {
     // the pain tool
     window.executePain = function (channelName, parameters) {
         if (painInProgress) {
+            return;
+        }
+
+        // No shocks, nothing to do. The restore below only runs after the last shock, so
+        // starting a sequence without one would leave the channel silent and pain blocked.
+        if (!(parameters.numberOfShocks >= 1)) {
             return;
         }
 
@@ -434,11 +463,12 @@ $(document).ready(function () {
         // effect
         for (let i = 0; i < parameters.numberOfShocks; i++) {
             timer += parameters.timeBetweenShocks * 1000;
-            setTimeout(() => { osc.amp(parameters.volume, 0); }, timer);
+            painTimeouts[channelName].push(setTimeout(() => { osc.amp(parameters.volume, 0); }, timer));
             timer += parameters.shockDuration * 1000;
             if (i == parameters.numberOfShocks - 1) {
                 // last shock, let's restore the previous parameters
-                setTimeout(() => {
+                painTimeouts[channelName].push(setTimeout(() => {
+                    painTimeouts[channelName] = [];
                     painInProgress = false;
                     if (wasRunning) {
                         window.applyChanges(channelName);
@@ -451,9 +481,9 @@ $(document).ready(function () {
                     } else {
                         osc.stop();
                     }
-                }, timer);
+                }, timer));
             } else {
-                setTimeout(() => { osc.amp(0, 0); }, timer);
+                painTimeouts[channelName].push(setTimeout(() => { osc.amp(0, 0); }, timer));
             }
         }
     };

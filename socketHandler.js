@@ -37,6 +37,18 @@ module.exports = function (electronState) {
             }
         }
 
+        // Every client event takes an object payload with a string sessId.  Drop
+        // anything else before it reaches a handler and throws.
+        // Payloads are flat, so one nested deeply is dropped too: relaying it to riders
+        // would overflow the stack in socket.io's encoder and take the server down.
+        socket.use(function ([eventName, msg], next) {
+            if (!msg || typeof msg !== 'object' || typeof msg.sessId !== 'string' || nestedTooDeep(msg)) {
+                if (electronState.getVerbose()) logger('[] Dropped malformed %s event from %s', eventName, remote_ip());
+                return;
+            }
+            next();
+        });
+
         // Enable this to log every incoming websocket event for debugging...
         // socket.onAny((eventName, ...args) => {
         //     console.log('Received event:', eventName, 'with args:', args);
@@ -166,16 +178,16 @@ module.exports = function (electronState) {
 
         // ====== setSettings ======
         socket.on('setSettings', function(msg) {
-            if (!msg.sessId || !electronState.validateDriverToken(msg.sessId, msg.driverToken)) {
+            if (!msg || typeof msg.sessId !== 'string' || !electronState.validateDriverToken(msg.sessId, msg.driverToken)) {
                 return;
             }
             const currentFlags = electronState.getSessionFlags(msg.sessId);
 
             let name = msg.driverName;
-            if (!name)
+            if (!name || typeof name !== 'string')
                 name = ""
             else
-                name = name.replace(/[^A-Za-z0-9' !@.\^\&\-]/g, '');
+                name = name.replace(/[^A-Za-z0-9' !@.\^\&\-]/g, '').slice(0, 100);
 
             if (name === "")
               name = "Anonymous";
@@ -183,28 +195,33 @@ module.exports = function (electronState) {
             if (electronState.getVerbose() && currentFlags['driverName'] != name) logger("[%s] setSettings driverName, raw=%o, processed=%o", msg.sessId, msg.driverName, name);
             electronState.setSessionFlag(msg.sessId, 'driverName', name);
 
-            let url = msg.camUrl.slice(0, 100);
-            logger("Setting flags, got url=%s", url);
+            // camUrl and driverComments are left unchanged when missing or not a string
+            if (typeof msg.camUrl === 'string') {
+                let url = msg.camUrl.slice(0, 100);
+                logger("Setting flags, got url=%s", url);
 
-            // I want to try to protect riders from bad urls as much as I can but not break
-            // it either.  At least we can make sure it's an http/https url...
-            const camUrlList = electronState.getCamUrlList();
-            logger("camlist: %o", camUrlList);
-            if (!camUrlList || camUrlList.length == 0) {
-                if (!url || !url.match(/^https?:\/\//i))
-                    url = '';
-            } else {
-                if (camUrlList.map((item) => item.name).filter((name) => name === url)[0] === undefined)
-                    url = '';
+                // I want to try to protect riders from bad urls as much as I can but not break
+                // it either.  At least we can make sure it's an http/https url...
+                const camUrlList = electronState.getCamUrlList();
+                logger("camlist: %o", camUrlList);
+                if (!camUrlList || camUrlList.length == 0) {
+                    if (!url || !url.match(/^https?:\/\//i))
+                        url = '';
+                } else {
+                    if (camUrlList.map((item) => item.name).filter((name) => name === url)[0] === undefined)
+                        url = '';
+                }
+                logger('Post check url=%s', url);
+
+                if (electronState.getVerbose() && currentFlags['camUrl'] != url) logger("[%s] setSettings camUrl, raw=%o, processed=%o", msg.sessId, msg.camUrl, url);
+                electronState.setSessionFlag(msg.sessId, 'camUrl', url);
             }
-            logger('Post check url=%s', url);
 
-            if (electronState.getVerbose() && currentFlags['camUrl'] != url) logger("[%s] setSettings camUrl, raw=%o, processed=%o", msg.sessId, msg.camUrl, url);
-            electronState.setSessionFlag(msg.sessId, 'camUrl', url);
-
-            let comments = msg.driverComments.slice(0, 100);
-            if (electronState.getVerbose() && currentFlags['driverComments'] != comments) logger("[%s] setSettings driverComments, raw=%o, processed=%o", msg.sessId, msg.driverComments, comments);
-            electronState.setSessionFlag(msg.sessId, 'driverComments', comments);
+            if (typeof msg.driverComments === 'string') {
+                let comments = msg.driverComments.slice(0, 100);
+                if (electronState.getVerbose() && currentFlags['driverComments'] != comments) logger("[%s] setSettings driverComments, raw=%o, processed=%o", msg.sessId, msg.driverComments, comments);
+                electronState.setSessionFlag(msg.sessId, 'driverComments', comments);
+            }
 
             updateRidersFlags(msg.sessId);
             socket.emit('updateFlags', electronState.getSessionFlags(msg.sessId));
@@ -217,13 +234,13 @@ module.exports = function (electronState) {
             }
 
             let fileinfo = msg.filePlaying;
-            if (!fileinfo)
+            if (!fileinfo || typeof fileinfo !== 'string')
                 fileinfo = '';
             else
                 fileinfo = fileinfo.replace(/[^A-Za-z0-9' !@.\^\&\-]/g, '');
 
             let filedriver = msg.fileDriver;
-            if (!filedriver)
+            if (!filedriver || typeof filedriver !== 'string')
                 filedriver = '';
             else
                 filedriver = filedriver.replace(/[^A-Za-z0-9' !@.\^\&\-]/g, '');
@@ -318,7 +335,7 @@ module.exports = function (electronState) {
             delete msg.driverToken;
 
             let secs = msg.bottleDuration;
-            if (!secs || isNaN(parseInt(secs)))
+            if ((typeof secs !== 'number' && typeof secs !== 'string') || !secs || isNaN(parseInt(secs)))
               secs = '5';
 
             if (electronState.getVerbose()) logger("[%s] triggerBottle, raw_duration=%o, processed_duration=%o", msg.sessId, msg.bottleDuration, secs);
@@ -390,3 +407,21 @@ module.exports = function (electronState) {
         });
     };
 };
+
+
+// Whether an event payload nests objects or arrays deeper than any client sends.
+// Walked without recursion, so the check itself cannot overflow the stack.
+const MAX_PAYLOAD_DEPTH = 4;
+
+function nestedTooDeep(payload) {
+    const pending = [[payload, 1]];
+    while (pending.length > 0) {
+        const [value, depth] = pending.pop();
+        if (depth > MAX_PAYLOAD_DEPTH) return true;
+        for (const key in value) {
+            const child = value[key];
+            if (child !== null && typeof child === 'object') pending.push([child, depth + 1]);
+        }
+    }
+    return false;
+}

@@ -114,7 +114,8 @@ class ElectronState {
         // Set default flags for new driver
         this.setSessionFlag(sessId, 'driverName', 'Anonymous');
 
-        if (this.config.camUrlList && this.config.camUrlList.length > 0) {
+        // Only new sessions get the default camUrl; a new driver keeps the existing one
+        if (! existing && this.config.camUrlList && this.config.camUrlList.length > 0) {
             const defaultItem = this.config.camUrlList.filter((item) => item.default)[0];
             if (defaultItem !== undefined) {
                 this.setSessionFlag(sessId, 'camUrl', defaultItem.name);
@@ -320,10 +321,15 @@ class ElectronState {
     validateDriverToken(sessId, driverToken) {
         const result = this.db.prepare('SELECT sess_id, driver_token FROM sessions WHERE sess_id = ?').get(sessId);
         if (! result) return false;
-        return result.driver_token === driverToken;
+        // A session without a driver has a NULL token, which must never match
+        return !!result.driver_token && result.driver_token === driverToken;
     }
 
     addRiderSocket(sessId, socket) {
+        // A socket that registers again is already riding: adding it twice would send it
+        // every message twice, and only one copy would be removed when it disconnects
+        if (this.riders[sessId]?.includes(socket)) return;
+
         if (this.riders[sessId]) {
             // Guard against the same socket being registered twice (e.g. a
             // client re-emitting registerRider on reconnect). A duplicate entry
@@ -684,8 +690,21 @@ class ElectronState {
     startPlaylistDriver(playlistConfig) {
         const sessId = playlistConfig.sessId;
         const dir = playlistConfig.directory;
-        if (! fs.lstatSync(dir).isDirectory()) {
+        let isDirectory;
+        try {
+            isDirectory = fs.lstatSync(dir).isDirectory();
+        } catch (err) {
+            // A missing directory threw here and stopped the server at startup
+            logger('[] Configured playlist directory cannot be read: %s (%s)', dir, err.code || err);
+            return false;
+        }
+        if (! isDirectory) {
             logger('[] Configured playlist directory is not a directory: %s', dir);
+            return false;
+        }
+        // Without its channels the playlist threw on every tick once a rider joined
+        if (! Array.isArray(playlistConfig.channels)) {
+            logger('[] Configured playlist has no channels list, for example [\'left\', \'right\', \'bottle\']');
             return false;
         }
 
