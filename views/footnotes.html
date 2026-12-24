@@ -113,6 +113,23 @@ margin-bottom: 20px;
 width: 90%;
 }
 }
+/* Was an onmouseover/onmouseout pair on the link itself.  In CSS instead so it
+survives a Content-Security-Policy, which blocks inline event handlers. */
+.kofi-button {
+display: inline-block;
+line-height: 0;
+transition: transform 0.2s;
+}
+.kofi-button:hover {
+transform: scale(1.05);
+}
+.kofi-button img {
+border: 0;
+height: 36px;
+width: auto;
+border-radius: 4px;
+display: block;
+}
 </style>
 
 <div class="footnotes-container">
@@ -160,8 +177,8 @@ width: 90%;
         <p class="support-text">
             If you enjoy the sessions here, consider supporting eStimStation's development and hosting costs to keep the instance running smooth.
         </p>
-        <a href='https://ko-fi.com/stimstation' target='_blank' class="kofi-button" style="display: inline-block; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
-            <img height='36' style='border:0px;height:36px; border-radius: 4px;' src='https://storage.ko-fi.com/cdn/kofi3.png?v=3' border='0' alt='Donate on Ko-fi' />
+        <a href='https://ko-fi.com/stimstation' target='_blank' rel='noopener' class="kofi-button">
+            <img src='/kofi-button.png' width='580' height='146' alt='Donate on Ko-fi' />
         </a>
     </div>
 
@@ -172,64 +189,23 @@ width: 90%;
     <div class="footer-copyright">
         e l e c t r o n | Powered by <span class="footer-copyright-instance">eStimStation - an adult electrostim discord community</span>
     </div>
-    <a href="https://www.estimstation.com/sir-thorn.html" target="_blank"><img id="portrait-img" src="/Sir_Thorn_portrait.png" alt="Sir Thorn" style="width: 120px; height: auto; border-radius: 50%; border: 2px solid #333; opacity: 0.8; filter: grayscale(20%);" onerror="this.parentElement.style.display='none'"></a>
+    <a href="https://www.estimstation.com/sir-thorn.html" target="_blank" rel="noopener"><img id="portrait-img" src="/Sir_Thorn_portrait.png" alt="Sir Thorn" style="width: 120px; height: auto; border-radius: 50%; border: 2px solid #333; opacity: 0.8; filter: grayscale(20%);"></a>
 </div>
 
 
 </div>
 
-<script>
-const DARK_PORTRAITS = {
-    VALENTINE: 'Sir_Thorn_portrait_DARK_VALENTINE.png',
-    STPADDYS:  'Sir_Thorn_portrait_DARK_STPADDYS.png',
-    EASTER:    'Sir_Thorn_portrait_DARK_EASTER.png',
-    JULY4:     'Sir_Thorn_portrait_DARK_JULY4.png',
-    BIRTHDAY:  'Sir_Thorn_portrait_DARK_BIRTHDAY.png',
-    HALLOWEEN: 'Sir_Thorn_portrait_DARK_Halloween.png',
-    XMAS:      'Sir_Thorn_portrait_DARK_XMAS.png',
-    NYE:       'Sir_Thorn_portrait_DARK_NYE.png',
-    DEFAULT:   'Sir_Thorn_portrait.png'
-};
-const LIGHT_PORTRAITS = {
-    VALENTINE: 'Sir_Thorn_portrait_LIGHT_VALENTINE.png',
-    STPADDYS:  'Sir_Thorn_portrait_LIGHT_STPADDYS.png',
-    EASTER:    'Sir_Thorn_portrait_LIGHT_EASTER.png',
-    JULY4:     'Sir_Thorn_portrait_LIGHT_JULY4.png',
-    BIRTHDAY:  'Sir_Thorn_portrait_LIGHT_BIRTHDAY.png',
-    HALLOWEEN: 'Sir_Thorn_portrait_LIGHT_HALLOWEEN.png',
-    XMAS:      'Sir_Thorn_portrait_LIGHT_XMAS.png',
-    NYE:       'Sir_Thorn_portrait_LIGHT_NYE.png',
-    DEFAULT:   'Sir_Thorn_portrait_LIGHT.png'
-};
-const EASTER_DATES = ['4-5', '3-28', '4-16', '4-1', '4-21', '4-13']; // 2026-2031
+<!-- Holiday portrait logic lives in a file so it survives a Content-Security-Policy -->
+<script src='/js/portrait.js'></script>
 
-function getHoliday() {
-    const now = new Date();
-    const m = now.getMonth() + 1;
-    const d = now.getDate();
-    const key = `${m}-${d}`;
-    if (EASTER_DATES.includes(key)) return 'EASTER';
-    if (m === 2  && d === 14) return 'VALENTINE';
-    if (m === 3  && d === 17) return 'STPADDYS';
-    if (m === 7  && d === 4)  return 'JULY4';
-    if (m === 9  && d === 4)  return 'BIRTHDAY';
-    if (m === 10 && d === 31) return 'HALLOWEEN';
-    if (m === 12 && d === 25) return 'XMAS';
-    if (m === 12 && d === 31) return 'NYE';
-    return 'DEFAULT';
-}
+<!-- Ko-fi Donation Widget.
 
-function updatePortrait() {
-    const img = document.getElementById('portrait-img');
-    if (!img) return;
-    const holiday = getHoliday();
-    img.src = '/' + (lightTheme ? LIGHT_PORTRAITS[holiday] : DARK_PORTRAITS[holiday]);
-}
-
-document.addEventListener('DOMContentLoaded', updatePortrait);
-</script>
-
-<!-- Ko-fi Donation Widget -->
+     Deliberately left cross-origin and inline, unlike the rest of this file.
+     The overlay needs a script from ko-fi.com and injects an iframe from
+     ko-fi.com, so there is no way to self-host it; a Content-Security-Policy
+     blocks both and has no allowlist for other sites.  Keeping the widget
+     means `security.contentSecurityPolicy: false` whenever the instance moves
+     to a build that sends one.  Decided 2026-12-24. -->
 
 <script src='https://storage.ko-fi.com/cdn/scripts/overlay-widget.js'></script>
 
