@@ -332,28 +332,14 @@
   <div id="kofi-footer" class="kofi-footer">
     <span class="kofi-footer-text">Enjoying the sessions? Help cover the hosting.</span>
     <a href="https://ko-fi.com/stimstation" target="_blank" rel="noopener" class="kofi-footer-button">
-      <img height="36" src="https://storage.ko-fi.com/cdn/kofi3.png?v=3" alt="Donate on Ko-fi">
+      <img src="/kofi-button.png" width="580" height="146" alt="Donate on Ko-fi">
     </a>
     <button type="button" id="kofi-footer-hide" class="kofi-footer-hide"
             title="Hide this until you close the tab">hide</button>
   </div>
 
-  <script>
-    // Dismissable for the rest of the browsing session: sessionStorage keeps it
-    // hidden across reloads in this tab, and forgets once the tab is closed.
-    (function () {
-      var KEY = 'kofiFooterHidden';
-      var box = document.getElementById('kofi-footer');
-      if (!box) return;
-      try {
-        if (sessionStorage.getItem(KEY) === '1') box.style.display = 'none';
-      } catch (e) { /* storage blocked - just leave it showing */ }
-      document.getElementById('kofi-footer-hide').addEventListener('click', function () {
-        box.style.display = 'none';
-        try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* nothing to persist to */ }
-      });
-    })();
-  </script>
+  <!-- In its own file rather than inline so it survives a Content-Security-Policy -->
+  <script src="/js/kofi-footer.js"></script>
 
   <div id="pain-dialog" title="Pain Tool">
     <div class="warning-text">

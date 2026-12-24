@@ -1,6 +1,11 @@
 /* Ko-fi prompt in the player page footer.  Light theme lives here; dark
    overrides are in styles.dark.css, which loads after this file.
-   Kept in its own file so it never collides with upstream's styles.css. */
+   Kept in its own file so it never collides with upstream's styles.css.
+
+   The button image is served from public/kofi-button.png rather than Ko-fi's
+   CDN: a rider's browser should not have to call a third party while they are
+   mid-session, and a cross-origin image would be blocked by a
+   Content-Security-Policy. */
 
 .kofi-footer {
     display: flex;
