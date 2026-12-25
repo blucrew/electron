@@ -7,6 +7,14 @@ $(document).ready(function () {
     const clearBtn = document.getElementById('emoji-clear-btn');
     const popup = document.getElementById('emoji-picker-popup');
 
+    /* The emoji box is not rendered on a playlist session when the traffic
+     * light feature is also on, so these are absent there even though the
+     * feature is enabled.  Guarded rather than gated in the template because
+     * the markup is emitted from two places under different conditions.
+     * Without this the null dereference in setEmoji() throws inside jQuery's
+     * ready queue, abandoning every handler registered after this one. */
+    if (! currentEmoji || ! clearBtn || ! popup) return;
+
     let picker = null;
 
     clearEmoji(DEFAULT_EMOJI);

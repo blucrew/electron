@@ -398,7 +398,8 @@
   <script src="/js/config.js"></script>
   <script src="/js/electron.js"></script>
   <script src="/js/communication.js"></script>
-  <% if (features['trafficLight']) { %>
+  <%# Matches the markup condition above: playlist sessions render no traffic light %>
+  <% if (features['trafficLight'] && !playlistSession) { %>
   <script src="/js/trafficlight.js"></script>
   <% } %>
   <% if (features['emojiResponses']) { %>
