@@ -38,6 +38,10 @@
 .kofi-footer-button img {
     border: 0;
     height: 36px;
+    /* The tag carries width/height attributes so the footer does not shift while
+       the image loads.  Without this the 580px width attribute wins and the
+       button renders stretched flat. */
+    width: auto;
     border-radius: 4px;
     display: block;
 }
