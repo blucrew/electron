@@ -12,6 +12,12 @@ services:
       - ./session_files:/app/session_files:ro
       - ./public:/app/public:ro
       - ./views:/app/views:ro
+      # getGitVersion() in index.js reads .git/HEAD to produce the version shown
+      # in the page footer.  Without this it reads the copy baked into the image,
+      # so the footer reports the last build rather than what is actually running
+      # - views/ and public/ are mounted, so a pull and restart changes the site
+      # without changing the image.  Not web-exposed: express only serves public/.
+      - ./.git:/app/.git:ro
     restart: unless-stopped
     networks:
       - electron
