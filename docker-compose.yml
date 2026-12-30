@@ -6,6 +6,11 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=5000
+      # Keep the database on the volume below. config.js's dbPath is relative to /app,
+      # which is the container's own writable layer: the database lived there and every
+      # rebuild threw it away. This overrides it, as the comment in server/index.js
+      # intends.
+      - DB_PATH=/app/data/electron-state.sqlite3
       # Only needed when the default loopback/private proxy trust does not cover your
       # reverse proxy; the number of proxies in front of the server
       # - TRUST_PROXY=1
@@ -15,6 +20,9 @@ services:
       - electron-data:/app/data
       - ./config.js:/app/config.js:ro
       - ./session_files:/app/session_files:ro
+      # Written by the server (savedSessionsPath), so not read-only, and on the host so
+      # a rebuild does not take the saved sessions with it
+      - ./saved_sessions:/app/saved_sessions
       # views/ and public/ are mounted, so a pull and a restart change the site without
       # rebuilding the image
       - ./public:/app/public:ro
