@@ -1,8 +1,8 @@
 <%#
-  A channel's controls, in groups: the basics, then the modulation (AM, FM), then what
-  changes the volume over time (the ramp, and Pro Mode's on/off cycle). All but the basics
-  fold away under their heading (js/player/control-groups.js). A modulation's frequency
-  and depth show with a waveform picked. side: left or right
+  A channel's controls, in groups: the basics, then the ramp that carries the volume
+  from here to a target, then the modulation (AM, FM) and Pro Mode's on/off cycle. All
+  but the basics fold away under their heading (js/player/control-groups.js). A
+  modulation's frequency and depth show with a waveform picked. side: left or right
 %>
 <%
   const waveforms = () => `
@@ -31,6 +31,23 @@
     <div class="form-row">
       <div class="slider-wrapper" data-target-field="frequency" data-slider-type="frequency"></div>
       <input type="hidden" name="freq-ramp-rate" value="0">
+    </div>
+  </section>
+
+  <section class="control-group collapsible" data-group="ramp">
+    <%- heading('ramp', 'Volume Ramp') %>
+    <div class="group-body" id="<%= side %>-ramp-group">
+      <div class="form-row">
+        <label for="<%= side %>-ramp-target" title="The volume will automatically change until this value is reached." style="cursor:help">Target Volume</label>
+        <div class="field-with-slider">
+          <span class="field-line"><input id="<%= side %>-ramp-target" name="ramp-target" value="50" class="spinner-volume"> <span class="unit">%</span></span>
+          <div class="slider-wrapper compact" data-target-field="ramp-target" data-slider-type="volume"></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="<%= side %>-ramp-rate" title="The number of percentage points per second the volume will actually change. For example if you set target volume at 60% and change rate to 1% / sec when the current volume is 50%, the ramp will take 10 seconds to complete." style="cursor:help">Change Rate (% per second)</label>
+        <input id="<%= side %>-ramp-rate" name="ramp-rate" value="0" class="spinner-change-rate"> <span class="unit">%/sec</span>
+      </div>
     </div>
   </section>
 
@@ -114,23 +131,6 @@
             <div class="slider-wrapper compact" data-target-field="fm-depth" data-slider-type="fm-depth"></div>
           </div>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="control-group collapsible" data-group="ramp">
-    <%- heading('ramp', 'Volume Ramp') %>
-    <div class="group-body" id="<%= side %>-ramp-group">
-      <div class="form-row">
-        <label for="<%= side %>-ramp-target" title="The volume will automatically change until this value is reached." style="cursor:help">Target Volume</label>
-        <div class="field-with-slider">
-          <span class="field-line"><input id="<%= side %>-ramp-target" name="ramp-target" value="50" class="spinner-volume"> <span class="unit">%</span></span>
-          <div class="slider-wrapper compact" data-target-field="ramp-target" data-slider-type="volume"></div>
-        </div>
-      </div>
-      <div class="form-row">
-        <label for="<%= side %>-ramp-rate" title="The number of percentage points per second the volume will actually change. For example if you set target volume at 60% and change rate to 1% / sec when the current volume is 50%, the ramp will take 10 seconds to complete." style="cursor:help">Change Rate (% per second)</label>
-        <input id="<%= side %>-ramp-rate" name="ramp-rate" value="0" class="spinner-change-rate"> <span class="unit">%/sec</span>
       </div>
     </div>
   </section>
