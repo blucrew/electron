@@ -6,9 +6,16 @@
     'use strict';
 
     const KONAMI_SEQ = [
-        'ArrowUp','ArrowUp','ArrowDown','ArrowDown',
-        'ArrowLeft','ArrowRight','ArrowLeft','ArrowRight',
-        'b','a'
+        'ArrowUp',
+        'ArrowUp',
+        'ArrowDown',
+        'ArrowDown',
+        'ArrowLeft',
+        'ArrowRight',
+        'ArrowLeft',
+        'ArrowRight',
+        'b',
+        'a',
     ];
 
     const ALL_PORTRAITS = [
@@ -29,25 +36,38 @@
         'Sir_Thorn_portrait_LIGHT_NYE.png',
         'Sir_Thorn_portrait_LIGHT_STPADDYS.png',
         'Sir_Thorn_portrait_LIGHT_VALENTINE.png',
-        'Sir_Thorn_portrait_LIGHT_XMAS.png'
+        'Sir_Thorn_portrait_LIGHT_XMAS.png',
     ];
 
-    let konamiIdx       = 0;
+    let konamiIdx = 0;
     let vaporwaveActive = false;
-    let prevTheme       = null;
-    let animId          = null;
-    let counterTimeout  = null;
-    let counterValue    = 880;
-    let clickSpawnOn    = false;
-    let origThemeClick  = null;
+    let prevTheme = null;
+    let animId = null;
+    let counterTimeout = null;
+    let counterValue = 880;
+    let clickSpawnOn = false;
+    let themeClickBlocker = null;
+
+    /* The page's theme, read the way portrait.js reads it: from the dark stylesheet's
+       media, which themes.js sets. themes.js is an ES module, so its own lightTheme and
+       toggleTheme are module-scoped and not reachable from here. */
+    function isLightTheme() {
+        const sheet = document.getElementById('darkmode-stylesheet');
+        if (sheet && sheet.media) return !window.matchMedia(sheet.media).matches;
+        return false;
+    }
 
     const KEY_SYMBOLS = {
-        'ArrowUp':'↑','ArrowDown':'↓','ArrowLeft':'←',
-        'ArrowRight':'→','b':'B','a':'A'
+        'ArrowUp': '↑',
+        'ArrowDown': '↓',
+        'ArrowLeft': '←',
+        'ArrowRight': '→',
+        'b': 'B',
+        'a': 'A',
     };
 
     /* ── Konami listener ───────────────────────────────── */
-    document.addEventListener('keydown', function (e) {
+    document.addEventListener('keydown', (e) => {
         if (e.key === KONAMI_SEQ[konamiIdx]) {
             if (konamiIdx === 0) loadFonts(); // preload font as soon as sequence starts
             konamiIdx++;
@@ -60,7 +80,10 @@
         } else {
             if (konamiIdx > 0) hideKonamiBar(false);
             konamiIdx = (e.key === KONAMI_SEQ[0]) ? 1 : 0;
-            if (konamiIdx === 1) { loadFonts(); showKonamiKey(0); }
+            if (konamiIdx === 1) {
+                loadFonts();
+                showKonamiKey(0);
+            }
         }
     });
 
@@ -70,12 +93,12 @@
         if (!bar) {
             bar = document.createElement('div');
             bar.id = 'konami-bar';
-            bar.innerHTML = KONAMI_SEQ.map((k, i) =>
-                `<span class="kb-key" id="kb-${i}">${KEY_SYMBOLS[k]}</span>`
-            ).join('');
+            bar.innerHTML = KONAMI_SEQ.map((k, i) => `<span class="kb-key" id="kb-${i}">${KEY_SYMBOLS[k]}</span>`).join(
+                '',
+            );
             document.body.appendChild(bar);
         }
-        const slot = document.getElementById('kb-' + idx);
+        const slot = document.getElementById(`kb-${idx}`);
         if (slot) {
             slot.classList.add('kb-lit');
             // brief flash then settle
@@ -93,7 +116,7 @@
     /* ── Activation ────────────────────────────────────── */
     function activate() {
         vaporwaveActive = true;
-        prevTheme = (typeof lightTheme !== 'undefined' && lightTheme) ? 'light' : 'dark';
+        prevTheme = isLightTheme() ? 'light' : 'dark';
         showFlash();
         setupCanvas();
         document.body.classList.add('vaporwave');
@@ -106,8 +129,14 @@
 
     function deactivateVisuals() {
         vaporwaveActive = false;
-        if (animId) { cancelAnimationFrame(animId); animId = null; }
-        if (counterTimeout) { clearTimeout(counterTimeout); counterTimeout = null; }
+        if (animId) {
+            cancelAnimationFrame(animId);
+            animId = null;
+        }
+        if (counterTimeout) {
+            clearTimeout(counterTimeout);
+            counterTimeout = null;
+        }
         const c = document.getElementById('vaporwave-bg-canvas');
         if (c) c.remove();
         const counter = document.getElementById('vaporwave-counter');
@@ -116,10 +145,11 @@
         if (sticker) sticker.remove();
         document.body.classList.remove('vaporwave');
         restoreThemeButton();
-        // Restore previous theme without extra toggle if already correct
-        if (typeof lightTheme !== 'undefined' && typeof toggleTheme === 'function') {
-            const current = lightTheme ? 'light' : 'dark';
-            if (current !== prevTheme) toggleTheme();
+        // Restore the theme the page was in, without a redundant toggle if it already is.
+        // The button's own listener is themes.js's, so click it rather than calling the
+        // toggle by name: the blocker is off now, so the click gets through.
+        if ((isLightTheme() ? 'light' : 'dark') !== prevTheme) {
+            document.getElementById('theme-toggler')?.click();
         }
     }
 
@@ -127,8 +157,8 @@
     function loadFonts() {
         if (document.getElementById('vaporwave-fonts')) return;
         const link = document.createElement('link');
-        link.id   = 'vaporwave-fonts';
-        link.rel  = 'stylesheet';
+        link.id = 'vaporwave-fonts';
+        link.rel = 'stylesheet';
         link.href = 'https://fonts.googleapis.com/css2?family=Bungee+Outline&family=Bungee&display=swap';
         document.head.appendChild(link);
     }
@@ -137,11 +167,9 @@
     function showFlash() {
         const el = document.createElement('div');
         el.id = 'konami-flash';
-        el.innerHTML =
-            '<div class="kf-title">E L E C T R O N</div>' +
-            '<div class="kf-sub">CHEAT CODE ACCEPTED</div>' +
-            '<div class="kf-counter">LIVE LOAD COUNTER: <span>' +
-                pad(counterValue) + '</span></div>';
+        el.innerHTML = `<div class="kf-title">E L E C T R O N</div>` +
+            `<div class="kf-sub">CHEAT CODE ACCEPTED</div>` +
+            `<div class="kf-counter">LIVE LOAD COUNTER: <span>${pad(counterValue)}</span></div>`;
         document.body.appendChild(el);
         requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('kf-visible')));
         setTimeout(() => el.classList.remove('kf-visible'), 2800);
@@ -155,7 +183,7 @@
         document.body.prepend(canvas);
 
         function resize() {
-            canvas.width  = window.innerWidth;
+            canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
         }
         resize();
@@ -186,10 +214,10 @@
 
     function drawSky(ctx, W, hy) {
         const g = ctx.createLinearGradient(0, 0, 0, hy);
-        g.addColorStop(0,    '#0d0020');
+        g.addColorStop(0, '#0d0020');
         g.addColorStop(0.42, '#1e0050');
         g.addColorStop(0.76, '#6b008a');
-        g.addColorStop(1,    '#ff1493');
+        g.addColorStop(1, '#ff1493');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, W, hy);
     }
@@ -197,10 +225,10 @@
     function drawSun(ctx, W, hy, H) {
         const cx = W / 2, r = H * 0.21;
         const g = ctx.createRadialGradient(cx, hy, 0, cx, hy, r);
-        g.addColorStop(0,    '#fff0a0');
+        g.addColorStop(0, '#fff0a0');
         g.addColorStop(0.28, '#ffb040');
         g.addColorStop(0.62, '#ff2080');
-        g.addColorStop(1,    'rgba(160,0,160,0)');
+        g.addColorStop(1, 'rgba(160,0,160,0)');
 
         ctx.save();
         ctx.beginPath();
@@ -216,7 +244,7 @@
         const lines = 14;
         for (let i = 1; i < lines; i++) {
             const frac = i / lines;
-            const y  = hy - r * (1 - frac * frac);
+            const y = hy - r * (1 - frac * frac);
             const lh = (r / lines) * 0.42 * (1 - frac * 0.45);
             ctx.fillStyle = 'rgba(0,0,0,1)';
             ctx.fillRect(cx - r, y, r * 2, lh);
@@ -227,17 +255,54 @@
 
     function drawMountains(ctx, W, hy, H) {
         const backPts = [
-            [0,0],[0.04,0.10],[0.07,0.06],[0.11,0.16],[0.16,0.08],
-            [0.20,0.19],[0.25,0.11],[0.30,0.23],[0.35,0.12],[0.39,0.27],
-            [0.44,0.15],[0.48,0.21],[0.52,0.11],[0.56,0.25],[0.61,0.14],
-            [0.65,0.20],[0.70,0.09],[0.74,0.18],[0.79,0.11],[0.84,0.23],
-            [0.88,0.13],[0.93,0.19],[0.97,0.08],[1,0.14],[1,0]
+            [0, 0],
+            [0.04, 0.10],
+            [0.07, 0.06],
+            [0.11, 0.16],
+            [0.16, 0.08],
+            [0.20, 0.19],
+            [0.25, 0.11],
+            [0.30, 0.23],
+            [0.35, 0.12],
+            [0.39, 0.27],
+            [0.44, 0.15],
+            [0.48, 0.21],
+            [0.52, 0.11],
+            [0.56, 0.25],
+            [0.61, 0.14],
+            [0.65, 0.20],
+            [0.70, 0.09],
+            [0.74, 0.18],
+            [0.79, 0.11],
+            [0.84, 0.23],
+            [0.88, 0.13],
+            [0.93, 0.19],
+            [0.97, 0.08],
+            [1, 0.14],
+            [1, 0],
         ];
         const frontPts = [
-            [0,0],[0.06,0.07],[0.11,0.04],[0.17,0.13],[0.22,0.05],
-            [0.28,0.12],[0.33,0.04],[0.38,0.11],[0.43,0.05],[0.48,0.14],
-            [0.53,0.06],[0.58,0.12],[0.63,0.05],[0.68,0.10],[0.73,0.04],
-            [0.78,0.12],[0.84,0.05],[0.89,0.11],[0.94,0.04],[1,0.09],[1,0]
+            [0, 0],
+            [0.06, 0.07],
+            [0.11, 0.04],
+            [0.17, 0.13],
+            [0.22, 0.05],
+            [0.28, 0.12],
+            [0.33, 0.04],
+            [0.38, 0.11],
+            [0.43, 0.05],
+            [0.48, 0.14],
+            [0.53, 0.06],
+            [0.58, 0.12],
+            [0.63, 0.05],
+            [0.68, 0.10],
+            [0.73, 0.04],
+            [0.78, 0.12],
+            [0.84, 0.05],
+            [0.89, 0.11],
+            [0.94, 0.04],
+            [1, 0.09],
+            [1, 0],
         ];
 
         // Back range — fill + neon ridge glow
@@ -292,10 +357,10 @@
 
         // Vertical perspective fan — purple at horizon fading to teal at bottom
         const vGrad = ctx.createLinearGradient(0, hy, 0, H);
-        vGrad.addColorStop(0,    'rgba(130, 0, 255, 0.0)');
+        vGrad.addColorStop(0, 'rgba(130, 0, 255, 0.0)');
         vGrad.addColorStop(0.18, 'rgba(150, 0, 255, 0.30)');
-        vGrad.addColorStop(0.6,  'rgba(100, 40, 255, 0.58)');
-        vGrad.addColorStop(1,    'rgba(0, 229, 255, 0.82)');
+        vGrad.addColorStop(0.6, 'rgba(100, 40, 255, 0.58)');
+        vGrad.addColorStop(1, 'rgba(0, 229, 255, 0.82)');
         ctx.strokeStyle = vGrad;
         for (let i = 0; i <= numV; i++) {
             const bx = (i / numV) * W;
@@ -332,13 +397,16 @@
     /* ── Text replacement ──────────────────────────────── */
     function replaceText() {
         const walker = document.createTreeWalker(
-            document.body, NodeFilter.SHOW_TEXT, null, false
+            document.body,
+            NodeFilter.SHOW_TEXT,
+            null,
+            false,
         );
         const nodes = [];
         let n;
         while ((n = walker.nextNode())) nodes.push(n);
-        nodes.forEach(n => {
-            n.textContent = n.textContent.replace(/e l e c t r o n/g, 'E L E C T R O N');
+        nodes.forEach(node => {
+            node.textContent = node.textContent.replace(/e l e c t r o n/g, 'E L E C T R O N');
         });
         document.title = document.title.replace(/e l e c t r o n/gi, 'E L E C T R O N');
     }
@@ -347,22 +415,25 @@
     function startRain() {
         const portraits = shuffle([...ALL_PORTRAITS]);
         const total = portraits.length;
-        const size  = 106;
-        let done    = 0;
+        const size = 106;
+        let done = 0;
 
         portraits.forEach((src, i) => {
-            const delay   = i * 130;
+            const delay = i * 130;
             const rotStart = (Math.random() - 0.5) * 14;
-            const rotEnd   = rotStart + (Math.random() - 0.5) * 50;
-            const dur      = 1.5 + Math.random() * 0.7;
-            const xPos     = Math.max(0, Math.min(
-                (i / total) * (window.innerWidth - size) + (Math.random() - 0.5) * 55,
-                window.innerWidth - size
-            ));
+            const rotEnd = rotStart + (Math.random() - 0.5) * 50;
+            const dur = 1.5 + Math.random() * 0.7;
+            const xPos = Math.max(
+                0,
+                Math.min(
+                    (i / total) * (window.innerWidth - size) + (Math.random() - 0.5) * 55,
+                    window.innerWidth - size,
+                ),
+            );
 
             setTimeout(() => {
                 const img = document.createElement('img');
-                img.src = '/' + src;
+                img.src = `/${src}`;
                 img.style.cssText = [
                     'position:fixed',
                     `top:${-(size + 12)}px`,
@@ -375,12 +446,12 @@
                     'pointer-events:none',
                     'filter:drop-shadow(0 0 10px #ff6ec7) drop-shadow(0 0 22px #b14aed)',
                     `transform:rotate(${rotStart}deg)`,
-                    `transition:top ${dur}s cubic-bezier(0.28,0,0.75,1.25), transform ${dur}s ease-in`
+                    `transition:top ${dur}s cubic-bezier(0.28,0,0.75,1.25), transform ${dur}s ease-in`,
                 ].join(';');
                 document.body.appendChild(img);
 
                 requestAnimationFrame(() => requestAnimationFrame(() => {
-                    img.style.top       = (window.innerHeight + size + 12) + 'px';
+                    img.style.top = `${window.innerHeight + size + 12}px`;
                     img.style.transform = `rotate(${rotEnd}deg)`;
                 }));
 
@@ -388,13 +459,12 @@
                     img.remove();
                     if (++done === total) clickSpawnOn = true;
                 }, dur * 1000 + 700);
-
             }, delay);
         });
     }
 
     /* ── Walking portraits (Phase 2) ───────────────────── */
-    document.addEventListener('click', function (e) {
+    document.addEventListener('click', (e) => {
         if (!clickSpawnOn) return;
         if (e.target.closest('a, button, input, select, textarea, label')) return;
         spawnWalker();
@@ -403,7 +473,7 @@
     function spawnWalker() {
         const src = ALL_PORTRAITS[Math.floor(Math.random() * ALL_PORTRAITS.length)];
         const img = document.createElement('img');
-        img.src = '/' + src;
+        img.src = `/${src}`;
         const h = Math.round(window.innerHeight * 0.5);
 
         img.style.cssText = [
@@ -416,7 +486,7 @@
             'object-fit:contain',
             'z-index:7500',
             'pointer-events:none',
-            'filter:drop-shadow(0 0 22px #ff6ec7) drop-shadow(0 0 44px #b14aed)'
+            'filter:drop-shadow(0 0 22px #ff6ec7) drop-shadow(0 0 44px #b14aed)',
         ].join(';');
         document.body.appendChild(img);
 
@@ -424,19 +494,19 @@
         function startWalk() {
             if (started) return;
             started = true;
-            const imgW  = (img.naturalWidth && img.naturalHeight)
+            const imgW = (img.naturalWidth && img.naturalHeight)
                 ? Math.round(img.naturalWidth * h / img.naturalHeight)
                 : h;
             const walkDur = 4 + Math.random() * 2.5;
-            const midX    = Math.round(window.innerWidth * 0.22);
+            const midX = Math.round(window.innerWidth * 0.22);
 
             img.style.transition = `left ${walkDur}s linear`;
             requestAnimationFrame(() => requestAnimationFrame(() => {
-                img.style.left = midX + 'px';
+                img.style.left = `${midX}px`;
                 img.addEventListener('transitionend', function onMid() {
                     img.removeEventListener('transitionend', onMid);
                     img.style.transition = 'left 0.28s ease-in';
-                    img.style.left = (-imgW - 60) + 'px';
+                    img.style.left = `${-imgW - 60}px`;
                     img.addEventListener('transitionend', () => img.remove(), { once: true });
                 });
             }));
@@ -451,7 +521,7 @@
         if (document.getElementById('vaporwave-counter')) return;
         const el = document.createElement('div');
         el.id = 'vaporwave-counter';
-        el.innerHTML = 'LIVE LOAD COUNTER: <span id="counter-value">' + pad(counterValue) + '</span>';
+        el.innerHTML = `LIVE LOAD COUNTER: <span id="counter-value">${pad(counterValue)}</span>`;
         const faq = document.getElementById('faq');
         faq ? faq.parentNode.insertBefore(el, faq) : document.body.appendChild(el);
         tickCounter();
@@ -517,16 +587,22 @@
     function hookThemeButton() {
         const btn = document.getElementById('theme-toggler');
         if (!btn) return;
-        origThemeClick = btn.onclick;
-        btn.onclick = function (e) {
+        // While vaporwave is on, the theme button leaves it instead of changing the
+        // theme. themes.js attaches its toggle with addEventListener, so an onclick
+        // handler would run alongside it and the theme would flip too: catch the click
+        // on the way down and stop it reaching themes.js's listener at all.
+        themeClickBlocker = (e) => {
             e.preventDefault();
+            e.stopImmediatePropagation();
             deactivateVisuals();
         };
+        btn.addEventListener('click', themeClickBlocker, true);
     }
 
     function restoreThemeButton() {
         const btn = document.getElementById('theme-toggler');
-        if (btn) btn.onclick = origThemeClick;
+        if (btn && themeClickBlocker) btn.removeEventListener('click', themeClickBlocker, true);
+        themeClickBlocker = null;
     }
 
     /* ── Utilities ─────────────────────────────────────── */
@@ -537,5 +613,4 @@
         }
         return arr;
     }
-
 })();

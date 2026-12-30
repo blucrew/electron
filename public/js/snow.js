@@ -16,7 +16,7 @@
     const month = now.getMonth() + 1;
     const day = now.getDate();
     const isChristmas = month === 12 && (day === 24 || day === 25);
-    if (! isChristmas) return;
+    if (!isChristmas) return;
 
     // Someone who asked for less motion should not be given falling snow.
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -26,12 +26,12 @@
     canvas.id = 'snow-canvas';
     canvas.setAttribute('aria-hidden', 'true');
     canvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;' +
-                           'pointer-events:none;z-index:9998;';
+        'pointer-events:none;z-index:9998;';
     const ctx = canvas.getContext('2d');
 
     let width = 0;
     let height = 0;
-    let flakes = [];
+    const flakes = [];
 
     // Enough to read as snow, not so many it looks like static.  Scaled to the
     // viewport so a phone does not get the same count as a desktop.
@@ -43,12 +43,12 @@
         return {
             x: Math.random() * width,
             y: spawnAnywhere ? Math.random() * height : -10,
-            r: 0.8 + Math.random() * 2.6,          // radius
-            speed: 0.25 + Math.random() * 0.9,     // fall rate
-            drift: -0.35 + Math.random() * 0.7,    // sideways wander
-            phase: Math.random() * Math.PI * 2,    // sway offset
+            r: 0.8 + Math.random() * 2.6, // radius
+            speed: 0.25 + Math.random() * 0.9, // fall rate
+            drift: -0.35 + Math.random() * 0.7, // sideways wander
+            phase: Math.random() * Math.PI * 2, // sway offset
             sway: 0.2 + Math.random() * 0.7,
-            alpha: 0.35 + Math.random() * 0.5
+            alpha: 0.35 + Math.random() * 0.5,
         };
     }
 
@@ -71,15 +71,12 @@
     }
 
     // --- theme -----------------------------------------------------------
-    /* White snow vanishes on the light theme, so the flakes take their colour
-     * from the current one.  Read the same two ways as portrait.js: newer
-     * builds carry the theme in the dark stylesheet's media attribute, this one
-     * swaps that stylesheet's href. */
+    /* White snow vanishes on the light theme, so the flakes take their colour from the
+     * current one, read as portrait.js reads it: from the dark stylesheet's media. */
     function isDarkTheme() {
         const sheet = document.getElementById('darkmode-stylesheet');
-        if (! sheet) return true;
-        if (sheet.media) return window.matchMedia(sheet.media).matches;
-        return !! sheet.getAttribute('href');
+        if (!sheet) return true;
+        return sheet.media ? window.matchMedia(sheet.media).matches : true;
     }
 
     let flakeColour = '255,255,255';
@@ -97,7 +94,7 @@
     let lastTime = 0;
 
     function draw(time) {
-        if (! running) return;
+        if (!running) return;
 
         // Normalise to 60fps so a 144Hz screen does not get a blizzard.
         const delta = lastTime ? Math.min((time - lastTime) / 16.667, 3) : 1;
@@ -124,7 +121,7 @@
 
             ctx.beginPath();
             ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(' + flakeColour + ',' + f.alpha + ')';
+            ctx.fillStyle = `rgba(${flakeColour},${f.alpha})`;
             ctx.fill();
         }
 
@@ -132,10 +129,10 @@
     }
 
     // Nothing to animate for a tab nobody is looking at.
-    document.addEventListener('visibilitychange', function () {
+    document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
             running = false;
-        } else if (! running) {
+        } else if (!running) {
             running = true;
             lastTime = 0;
             window.requestAnimationFrame(draw);

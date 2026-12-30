@@ -11,10 +11,10 @@
 (function () {
     'use strict';
 
-    var KEY = 'kofiFooterHidden';
-    var box = document.getElementById('kofi-footer');
-    var hideButton = document.getElementById('kofi-footer-hide');
-    if (! box || ! hideButton) return;
+    const KEY = 'kofiFooterHidden';
+    const box = document.getElementById('kofi-footer');
+    const hideButton = document.getElementById('kofi-footer-hide');
+    if (!box || !hideButton) return;
 
     // Storage can throw outright in private modes or with cookies blocked - the
     // prompt showing is a better failure than a broken page.
@@ -22,7 +22,7 @@
         if (sessionStorage.getItem(KEY) === '1') box.style.display = 'none';
     } catch (e) { /* leave it showing */ }
 
-    hideButton.addEventListener('click', function () {
+    hideButton.addEventListener('click', () => {
         box.style.display = 'none';
         try {
             sessionStorage.setItem(KEY, '1');

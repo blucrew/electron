@@ -6,19 +6,31 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=5000
+      # Only needed when the default loopback/private proxy trust does not cover your
+      # reverse proxy; the number of proxies in front of the server
+      # - TRUST_PROXY=1
+      # With no reverse proxy, the published port above is reached directly: trust none
+      # - TRUST_PROXY=false
     volumes:
       - electron-data:/app/data
       - ./config.js:/app/config.js:ro
       - ./session_files:/app/session_files:ro
+      # views/ and public/ are mounted, so a pull and a restart change the site without
+      # rebuilding the image
       - ./public:/app/public:ro
       - ./views:/app/views:ro
-      # getGitVersion() in index.js reads .git/HEAD to produce the version shown
-      # in the page footer.  Without this it reads the copy baked into the image,
-      # so the footer reports the last build rather than what is actually running
-      # - views/ and public/ are mounted, so a pull and restart changes the site
-      # without changing the image.  Not web-exposed: express only serves public/.
+      # getGitVersion() in server/index.js reads .git/HEAD for the version in the page
+      # footer. Without this it reads the copy baked into the image, so the footer
+      # reports the last build rather than what is actually running. Not web-exposed:
+      # express only serves public/.
       - ./.git:/app/.git:ro
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:5000/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
     networks:
       - electron
 

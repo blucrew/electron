@@ -1,16 +1,16 @@
 # Build stage - compile native dependencies
-# Node 22 is the minimum since better-sqlite3 ^13 (upstream commit 8cb56f6).
-FROM node:22-alpine AS builder
+# Node 24: what upstream's .nvmrc pins, and the server now requires 22.22+
+FROM node:24-alpine AS builder
 
 RUN apk add --no-cache python3 make g++
 
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm ci --only=production
+RUN npm ci --omit=dev
 
 # Production stage
-FROM node:22-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 
@@ -25,6 +25,9 @@ RUN mkdir -p /app/data
 
 ENV NODE_ENV=production
 ENV PORT=5000
+# The database lives in the volume every deploy config mounts at /app/data; written
+# beside the code, it was lost on every deploy
+ENV DB_PATH=/app/data/electron-state.sqlite3
 
 EXPOSE 5000
 
