@@ -159,7 +159,10 @@
         const link = document.createElement('link');
         link.id = 'vaporwave-fonts';
         link.rel = 'stylesheet';
-        link.href = 'https://fonts.googleapis.com/css2?family=Bungee+Outline&family=Bungee&display=swap';
+        // Served from here, not Google Fonts: the Content-Security-Policy allows a
+        // stylesheet or a font from this site only. Still loaded on demand, so only
+        // someone typing the code fetches it.
+        link.href = '/fonts/vaporwave-fonts.css';
         document.head.appendChild(link);
     }
 
